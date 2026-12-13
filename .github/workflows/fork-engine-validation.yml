@@ -70,8 +70,15 @@ jobs:
           . .\ActivateMSVC.ps1
           cmake --build . --config Release --parallel 2
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          ctest -C Release --output-on-failure --no-tests=error
-          exit $LASTEXITCODE
+          Push-Location Release
+          try {
+            foreach ($suite in @('components-tests.exe', 'openmw-tests.exe', 'openmw-cs-tests.exe')) {
+              & ".\$suite" --gtest_output="xml:$suite.xml"
+              if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            }
+          } finally {
+            Pop-Location
+          }
       - name: Upload diagnostics
         if: always()
         uses: actions/upload-artifact@v4
@@ -81,6 +88,7 @@ jobs:
             MSVC2022_64_Ninja/CMakeCache.txt
             MSVC2022_64_Ninja/CMakeFiles/CMakeConfigureLog.yaml
             MSVC2022_64_Ninja/**/*.log
+            MSVC2022_64_Ninja/Release/*-tests.exe.xml
           if-no-files-found: ignore
       - name: Upload Windows build
         uses: actions/upload-artifact@v4
