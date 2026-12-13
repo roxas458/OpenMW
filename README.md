@@ -1,6 +1,14 @@
 OpenMW
 ======
 
+> **Unofficial experimental fork — milestone 0.6.0**
+>
+> This repository develops independent fixes and rendering/performance experiments based on OpenMW 0.53.0. It is not an official OpenMW release. The fork changes have not yet passed a complete build or in-game validation; use official OpenMW for stable gameplay.
+>
+> **Branches:** `master` contains the current experimental fork, `develop` is for upcoming changes, and `upstream` preserves the original imported source snapshot. Earlier milestone branches are retained for review. Native builds and code-quality checks on the fork branches are manual.
+>
+> Official project: [OpenMW](https://openmw.org/) · [Upstream source and issue tracker](https://gitlab.com/OpenMW/openmw). Original authorship and GPLv3 licensing are retained.
+
 OpenMW is an open-source open-world RPG game engine that supports playing Morrowind by Bethesda Softworks. You need to own the game for OpenMW to play Morrowind.
 
 OpenMW also comes with OpenMW-CS, a replacement for Bethesda's Construction Set.
