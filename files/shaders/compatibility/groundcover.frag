@@ -56,8 +56,10 @@ void main()
     gl_FragData[0] = vec4(1.0);
 #endif
 
-    if (euclideanDepth > @groundcoverFadeStart)
-        gl_FragData[0].a *= 1.0-smoothstep(@groundcoverFadeStart, @groundcoverFadeEnd, euclideanDepth);
+    if (euclideanDepth >= @groundcoverFadeEnd)
+        discard;
+    if (@groundcoverFadeEnd > @groundcoverFadeStart && euclideanDepth > @groundcoverFadeStart)
+        gl_FragData[0].a *= 1.0 - smoothstep(@groundcoverFadeStart, @groundcoverFadeEnd, euclideanDepth);
 
     gl_FragData[0].a = alphaTest(gl_FragData[0].a, alphaRef);
 
@@ -65,7 +67,7 @@ void main()
     vec4 normalTex = texture2D(normalMap, normalMapUV);
     vec3 normal = normalTex.xyz * 2.0 - 1.0;
 #if @reconstructNormalZ
-    normal.z = sqrt(1.0 - dot(normal.xy, normal.xy));
+    normal.z = sqrt(max(0.0, 1.0 - dot(normal.xy, normal.xy)));
 #endif
     vec3 viewNormal = normalToView(normal);
 #else

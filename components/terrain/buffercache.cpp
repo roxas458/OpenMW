@@ -210,7 +210,10 @@ namespace Terrain
 
     osg::ref_ptr<osg::DrawElements> BufferCache::getIndexBuffer(unsigned int numVerts, unsigned int flags)
     {
-        std::pair<int, int> id = std::make_pair(numVerts, flags);
+        // The vertex count already incorporates the native LOD. createIndexBuffer
+        // only uses the four edge deltas, so share identical index buffers across native LODs.
+        flags &= 0xffffu;
+        const auto id = std::make_pair(numVerts, flags);
         std::lock_guard<std::mutex> lock(mIndexBufferMutex);
 
         if (mIndexBufferMap.find(id) != mIndexBufferMap.end())
@@ -234,13 +237,15 @@ namespace Terrain
 
     void BufferCache::clearCache()
     {
+        decltype(mIndexBufferMap) indexBuffers;
+        decltype(mUvBufferMap) uvBuffers;
         {
             std::lock_guard<std::mutex> lock(mIndexBufferMutex);
-            mIndexBufferMap.clear();
+            indexBuffers.swap(mIndexBufferMap);
         }
         {
             std::lock_guard<std::mutex> lock(mUvBufferMutex);
-            mUvBufferMap.clear();
+            uvBuffers.swap(mUvBufferMap);
         }
     }
 

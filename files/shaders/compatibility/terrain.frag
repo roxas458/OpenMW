@@ -75,7 +75,7 @@ void main()
     vec4 normalTex = texture2D(normalMap, adjustedUV);
     vec3 normal = normalTex.xyz * 2.0 - 1.0;
 #if @reconstructNormalZ
-    normal.z = sqrt(1.0 - dot(normal.xy, normal.xy));
+    normal.z = sqrt(max(0.0, 1.0 - dot(normal.xy, normal.xy)));
 #endif
     vec3 viewNormal = normalToView(normal);
 #else

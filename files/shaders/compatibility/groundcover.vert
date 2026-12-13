@@ -93,7 +93,10 @@ vec2 groundcoverDisplacement(in vec3 worldpos, float h)
         stomp = (STOMP_DISTANCE / d - STOMP_DISTANCE / STOMP_RANGE) * (worldpos.xy - footPos.xy);
 
 #ifdef STOMP_HEIGHT_SENSITIVE
-    stomp *= clamp((worldpos.z - footPos.z) / h, 0.0, 1.0);
+    if (h > 0.0)
+        stomp *= clamp((worldpos.z - footPos.z) / h, 0.0, 1.0);
+    else
+        stomp = vec2(0.0);
 #endif
 #endif
 
@@ -172,7 +175,7 @@ void main(void)
     passViewPos = viewPos.xyz;
 #else
     float shininess = max(1e-4, material.shininess);
-    vec3 viewDir = viewPos.xyz / euclideanDepth;
+    vec3 viewDir = viewPos.xyz / max(euclideanDepth, 0.0001);
 
     vec3 sunDiffuse, sunAmbient, unusedSpecular1, pointDiffuse, pointAmbient, unusedSpecular2;
     directionalLighting(viewDir, viewNormal, shininess, sunDiffuse, sunAmbient, unusedSpecular1);

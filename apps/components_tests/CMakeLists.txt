@@ -98,6 +98,9 @@ file(GLOB UNITTEST_SRC_FILES
 
     esmterrain/testgridsampling.cpp
 
+    terrain/buffercache.cpp
+    terrain/viewdata.cpp
+
     resource/testfgfilemanager.cpp
     resource/testmultiobjectcache.cpp
     resource/testobjectcache.cpp

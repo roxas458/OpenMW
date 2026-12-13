@@ -487,6 +487,7 @@ namespace Terrain
             DefaultLodCallback lodCallback(
                 mLodFactor, mMinSize, mViewDistance, mActiveGrid, ESM::getCellSize(mWorldspace));
             mRootNode->traverseNodes(vd, viewPoint, &lodCallback);
+            vd->finishTraversal();
         }
 
         const float cellWorldSize = static_cast<float>(ESM::getCellSize(mWorldspace));
@@ -556,6 +557,7 @@ namespace Terrain
 
         DefaultLodCallback lodCallback(mLodFactor, mMinSize, mViewDistance, grid, static_cast<int>(cellWorldSize));
         mRootNode->traverseNodes(vd, viewPoint, &lodCallback);
+        vd->finishTraversal();
 
         reporter.addTotal(vd->getNumEntries());
 

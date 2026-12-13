@@ -34,6 +34,16 @@ Groundcover Settings
    Larger values may reduce performance.
 
 .. omw-setting::
+   :title: fade start
+   :type: float32
+   :range: [0, 1]
+   :default: 0.9
+
+   Fraction of rendering distance at which groundcover starts fading.
+   Smaller values give a wider fade interval, at the cost of earlier thinning.
+   A value of 1 uses a hard cutoff. Restart the engine after changing this setting.
+
+.. omw-setting::
    :title: stomp mode
    :type: int
    :range: 0, 1, 2
