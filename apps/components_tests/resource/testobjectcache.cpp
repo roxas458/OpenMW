@@ -100,6 +100,47 @@ namespace Resource
             EXPECT_THAT(cache.getRefFromObjectCacheOrNone(key), Optional(nullptr));
         }
 
+        TEST(ResourceGenericObjectCacheTest, clearShouldReleaseValuesOutsideTheMutex)
+        {
+            std::size_t sizeAtRelease = 42;
+            SharedCache cache;
+            cache.addEntryToObjectCache(1, std::shared_ptr<const std::string>(new std::string("value"),
+                [&](const std::string* value) {
+                    sizeAtRelease = cache.getStats().mSize;
+                    delete value;
+                }));
+            cache.clear();
+            EXPECT_EQ(sizeAtRelease, 0);
+        }
+
+        TEST(ResourceGenericObjectCacheTest, removeShouldReleaseValuesOutsideTheMutex)
+        {
+            std::size_t sizeAtRelease = 42;
+            SharedCache cache;
+            cache.addEntryToObjectCache(1, std::shared_ptr<const std::string>(new std::string("value"),
+                [&](const std::string* value) {
+                    sizeAtRelease = cache.getStats().mSize;
+                    delete value;
+                }));
+            cache.removeFromObjectCache(1);
+            EXPECT_EQ(sizeAtRelease, 0);
+        }
+
+        TEST(ResourceGenericObjectCacheTest, replaceShouldReleaseOldValueOutsideTheMutex)
+        {
+            std::size_t sizeAtRelease = 42;
+            SharedCache cache;
+            cache.addEntryToObjectCache(1, std::shared_ptr<const std::string>(new std::string("old"),
+                [&](const std::string* value) {
+                    sizeAtRelease = cache.getStats().mSize;
+                    delete value;
+                }));
+            const auto replacement = std::make_shared<const std::string>("new");
+            cache.addEntryToObjectCache(1, replacement);
+            EXPECT_EQ(sizeAtRelease, 1);
+            EXPECT_EQ(cache.getRefFromObjectCache(1), replacement);
+        }
+
         TEST(ResourceGenericObjectCacheTest, updateShouldExtendLifetimeForItemsWithZeroTimestamp)
         {
             ObjectCache cache;

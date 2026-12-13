@@ -91,6 +91,9 @@ namespace MWWorld
         /// Preload work to be called from the worker thread.
         void doWork() override
         {
+            if (mAbort)
+                return;
+
             if (mIsExterior)
             {
                 try
@@ -259,6 +262,9 @@ namespace MWWorld
             return;
         }
 
+        if (mMaxCacheSize == 0)
+            return;
+
         while (mPreloadCells.size() >= mMaxCacheSize)
         {
             // throw out oldest cell to make room
@@ -326,7 +332,7 @@ namespace MWWorld
     {
         for (PreloadMap::iterator it = mPreloadCells.begin(); it != mPreloadCells.end();)
         {
-            if (mPreloadCells.size() >= mMinCacheSize && it->second.mTimeStamp < timestamp - mExpiryDelay)
+            if (mPreloadCells.size() > mMinCacheSize && it->second.mTimeStamp < timestamp - mExpiryDelay)
             {
                 if (it->second.mWorkItem)
                 {
@@ -340,7 +346,8 @@ namespace MWWorld
                 ++it;
         }
 
-        if (timestamp - mLastResourceCacheUpdate > 1.0 && (!mUpdateCacheItem || mUpdateCacheItem->isDone()))
+        if (mWorkQueue && timestamp - mLastResourceCacheUpdate > 1.0
+            && (!mUpdateCacheItem || mUpdateCacheItem->isDone()))
         {
             // the resource cache is cleared from the worker thread so that we're not holding up the main thread with
             // delete operations
@@ -391,6 +398,9 @@ namespace MWWorld
 
     void CellPreloader::setTerrainPreloadPositions(std::span<const PositionCellGrid> positions)
     {
+        if (!positions.empty() && !mWorkQueue)
+            return;
+
         if (positions.empty())
         {
             mTerrainPreloadPositions.clear();

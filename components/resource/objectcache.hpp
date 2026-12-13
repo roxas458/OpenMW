@@ -139,29 +139,41 @@ namespace Resource
         /** Remove all objects in the cache regardless of having external references or expiry times.*/
         void clear()
         {
-            std::lock_guard<std::mutex> lock(mMutex);
-            mItems.clear();
+            decltype(mItems) removed;
+            {
+                const std::lock_guard lock(mMutex);
+                removed.swap(mItems);
+            }
         }
 
         /** Add a key,object,timestamp triple to the Registry::ObjectCache.*/
         template <class K>
         void addEntryToObjectCache(K&& key, ValueType object, double timestamp = 0.0)
         {
-            std::lock_guard<std::mutex> lock(mMutex);
-            const auto it = mItems.find(key);
-            if (it == mItems.end())
-                mItems.emplace_hint(it, std::forward<K>(key), Item{ std::move(object), timestamp });
-            else
-                it->second = Item{ std::move(object), timestamp };
+            ValueType replaced;
+            {
+                const std::lock_guard lock(mMutex);
+                const auto it = mItems.find(key);
+                if (it == mItems.end())
+                    mItems.emplace_hint(it, std::forward<K>(key), Item{ std::move(object), timestamp });
+                else
+                {
+                    replaced = std::move(it->second.mValue);
+                    it->second = Item{ std::move(object), timestamp };
+                }
+            }
         }
 
         /** Remove Object from cache.*/
         void removeFromObjectCache(const auto& key)
         {
-            std::lock_guard<std::mutex> lock(mMutex);
-            const auto itr = mItems.find(key);
-            if (itr != mItems.end())
-                mItems.erase(itr);
+            typename decltype(mItems)::node_type removed;
+            {
+                const std::lock_guard lock(mMutex);
+                const auto itr = mItems.find(key);
+                if (itr != mItems.end())
+                    removed = mItems.extract(itr);
+            }
         }
 
         /** Get a value from the object cache; a default-constructed one if absent. */
