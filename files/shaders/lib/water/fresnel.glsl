@@ -3,7 +3,7 @@
 
 float fresnel_dielectric(vec3 incoming, vec3 normal, float eta)
 {
-    float c = abs(dot(incoming, normal));
+    float c = clamp(abs(dot(incoming, normal)), 0.0, 1.0);
     float g = eta * eta - 1.0 + c * c;
     float result;
 
