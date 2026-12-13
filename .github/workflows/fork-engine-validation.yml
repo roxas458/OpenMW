@@ -1,4 +1,4 @@
-name: Fork engine validation
+name: Fork code quality
 
 on:
   push:
@@ -11,88 +11,26 @@ permissions:
   contents: read
 
 concurrency:
-  group: fork-engine-${{ github.workflow }}-${{ github.ref }}
+  group: fork-quality-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  linux:
+  style:
     runs-on: ubuntu-24.04
-    timeout-minutes: 180
-    env:
-      CMAKE_BUILD_TYPE: Release
-      CC: gcc
-      CXX: g++
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-        with:
-          submodules: recursive
-          fetch-depth: 0
-      - name: Install upstream dependencies
-        timeout-minutes: 25
-        run: sudo bash CI/install_debian_deps.sh gcc openmw-deps openmw-deps-dynamic
-      - name: Configure
-        run: bash CI/before_script.linux.sh -G "Unix Makefiles"
-      - name: Build
-        run: cmake --build build --parallel 2
-      - name: Install
-        run: cmake --install build
-      - name: Upload diagnostics
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: linux-cmake-diagnostics
-          path: |
-            build/CMakeCache.txt
-            build/CMakeFiles/CMakeConfigureLog.yaml
-          if-no-files-found: ignore
-      - name: Upload Linux install
-        uses: actions/upload-artifact@v4
-        with:
-          name: openmw-linux-x64
-          path: build/install/
-          if-no-files-found: error
-
-  windows:
-    runs-on: windows-2022
-    timeout-minutes: 180
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          submodules: recursive
-          fetch-depth: 0
-      - name: Configure using upstream MSVC script
-        shell: bash
-        run: bash CI/before_script.msvc.sh -c Release -p Win64 -v 2022 -V -N -t
-      - name: Build and test
-        shell: pwsh
-        working-directory: MSVC2022_64_Ninja
+      - uses: actions/checkout@v6
+      - name: Install formatter
         run: |
-          . .\ActivateMSVC.ps1
-          cmake --build . --config Release --parallel 2
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          Push-Location Release
-          try {
-            foreach ($suite in @('components-tests.exe', 'openmw-tests.exe', 'openmw-cs-tests.exe')) {
-              & (Join-Path (Get-Location) $suite) --gtest_output="xml:$suite.xml"
-              if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-            }
-          } finally {
-            Pop-Location
-          }
-      - name: Upload diagnostics
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: windows-cmake-diagnostics
-          path: |
-            MSVC2022_64_Ninja/CMakeCache.txt
-            MSVC2022_64_Ninja/CMakeFiles/CMakeConfigureLog.yaml
-            MSVC2022_64_Ninja/**/*.log
-            MSVC2022_64_Ninja/Release/*-tests.exe.xml
-          if-no-files-found: ignore
-      - name: Upload Windows build
-        uses: actions/upload-artifact@v4
-        with:
-          name: openmw-windows-x64
-          path: MSVC2022_64_Ninja/Release/
-          if-no-files-found: error
+          sudo apt-get update
+          sudo apt-get install -y clang-format-14
+      - name: Check CMake indentation
+        run: bash CI/check_cmake_format.sh
+      - name: Check source file names
+        run: bash CI/check_file_names.sh
+      - name: Check byte order marks
+        run: bash CI/check_bom.sh
+      - name: Check C++ formatting
+        env:
+          CLANG_FORMAT: clang-format-14
+        run: bash CI/check_clang_format.sh

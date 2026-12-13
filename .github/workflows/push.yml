@@ -1,15 +1,35 @@
 name: Build and test
 
 on:
-- push
-- pull_request
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Platforms to build and test
+        type: choice
+        required: true
+        default: windows-linux
+        options:
+          - windows-linux
+          - windows
+          - linux
+          - macos
+          - all
+
+permissions:
+  contents: read
+
+concurrency:
+  group: manual-build-${{ github.ref }}
+  cancel-in-progress: true
 
 env:
   BUILD_TYPE: RelWithDebInfo
 
 jobs:
   Ubuntu:
-    runs-on: ubuntu-latest
+    if: ${{ inputs.platform == 'windows-linux' || inputs.platform == 'linux' || inputs.platform == 'all' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
 
     steps:
     - uses: actions/checkout@v6
@@ -23,7 +43,7 @@ jobs:
     - name: Prime ccache
       uses: hendrikmuhs/ccache-action@v1
       with:
-        key: ${{ matrix.os }}-${{ env.BUILD_TYPE }}
+        key: ubuntu-24.04-${{ env.BUILD_TYPE }}
         max-size: 1000M
 
     - name: Configure
@@ -38,7 +58,7 @@ jobs:
         -D CMAKE_INSTALL_PREFIX=install
 
     - name: Build
-      run: cmake --build . -- -j$(nproc)
+      run: cmake --build . --parallel 2
 
     - name: Run components tests
       run: ./components-tests
@@ -49,24 +69,18 @@ jobs:
     - name: Run OpenMW-CS tests
       run: ./openmw-cs-tests
 
-    # - name: Install
-    #   shell: bash
-    #   run: cmake --install .
+    - name: Install
+      run: cmake --install .
 
-    # - name: Create Artifact
-    #   shell: bash
-    #   working-directory: install
-    #   run: |
-    #     ls -laR
-    #     7z a ../build_artifact.7z .
-
-    # - name: Upload Artifact
-    #   uses: actions/upload-artifact@v1
-    #   with:
-    #     path: ./build_artifact.7z
-    #     name: build_artifact.7z
+    - name: Upload Linux build
+      uses: actions/upload-artifact@v6
+      with:
+        name: openmw-linux-x64-${{ github.sha }}
+        path: install/
+        if-no-files-found: error
 
   MacOS:
+    if: ${{ inputs.platform == 'macos' || inputs.platform == 'all' }}
     strategy:
       fail-fast: true
       matrix:
@@ -78,6 +92,7 @@ jobs:
       image: ${{ matrix.args.image }}
 
   Windows:
+    if: ${{ inputs.platform == 'windows-linux' || inputs.platform == 'windows' || inputs.platform == 'all' }}
     strategy:
       fail-fast: true
       matrix:
