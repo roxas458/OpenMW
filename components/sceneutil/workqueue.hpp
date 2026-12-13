@@ -48,8 +48,10 @@ namespace SceneUtil
         WorkQueue(std::size_t workerThreads);
         ~WorkQueue();
 
+        /// Lifecycle operations must be serialized by the owner; do not submit new work during stop().
         void start(std::size_t workerThreads);
 
+        /// Discard pending work and join active workers.
         void stop();
 
         /// Add a new work item to the back of the queue.

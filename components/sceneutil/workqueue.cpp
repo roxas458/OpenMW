@@ -46,25 +46,27 @@ namespace SceneUtil
 
     void WorkQueue::start(std::size_t workerThreads)
     {
-        {
-            const std::lock_guard lock(mMutex);
-            mIsReleased = false;
-        }
+        const std::lock_guard lock(mMutex);
+        mIsReleased = false;
         while (mThreads.size() < workerThreads)
             mThreads.emplace_back(std::make_unique<WorkThread>(*this));
     }
 
     void WorkQueue::stop()
     {
+        std::deque<std::shared_ptr<WorkItem>> pending;
+        std::vector<std::unique_ptr<WorkThread>> threads;
         {
-            std::unique_lock<std::mutex> lock(mMutex);
-            while (!mQueue.empty())
-                mQueue.pop_back();
+            const std::lock_guard lock(mMutex);
+            pending.swap(mQueue);
+            threads.swap(mThreads);
             mIsReleased = true;
-            mCondition.notify_all();
         }
+        mCondition.notify_all();
 
-        mThreads.clear();
+        // WorkItem destructors and worker joins must not run while holding the queue mutex.
+        pending.clear();
+        threads.clear();
     }
 
     void WorkQueue::addWorkItem(std::shared_ptr<WorkItem> item, bool front)
@@ -107,8 +109,9 @@ namespace SceneUtil
 
     size_t WorkQueue::getNumActiveThreads() const
     {
+        const std::lock_guard lock(mMutex);
         return std::accumulate(
-            mThreads.begin(), mThreads.end(), 0u, [](auto r, const auto& t) { return r + t->isActive(); });
+            mThreads.begin(), mThreads.end(), std::size_t{ 0 }, [](auto r, const auto& t) { return r + t->isActive(); });
     }
 
     WorkThread::WorkThread(WorkQueue& workQueue)
