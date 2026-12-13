@@ -73,7 +73,7 @@ jobs:
           Push-Location Release
           try {
             foreach ($suite in @('components-tests.exe', 'openmw-tests.exe', 'openmw-cs-tests.exe')) {
-              & ".\$suite" --gtest_output="xml:$suite.xml"
+              & (Join-Path (Get-Location) $suite) --gtest_output="xml:$suite.xml"
               if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
             }
           } finally {
