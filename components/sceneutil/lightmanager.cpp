@@ -12,6 +12,7 @@
 #include <components/sceneutil/util.hpp>
 #include <components/shader/shadermanager.hpp>
 
+#include "distancefade.hpp"
 #include "memorybarrier.hpp"
 
 namespace
@@ -453,8 +454,7 @@ namespace SceneUtil
     {
         mPointLightRadiusMultiplier = lightRadiusMultiplier;
         mPointLightFadeEnd = maximumLightDistance;
-        if (mPointLightFadeEnd > 0)
-            mPointLightFadeStart = mPointLightFadeEnd * lightFadeStart;
+        mPointLightFadeStart = mPointLightFadeEnd > 0 ? mPointLightFadeEnd * lightFadeStart : 0.f;
         mCullCallback->reset();
     }
 
@@ -587,9 +587,8 @@ namespace SceneUtil
 
                 if (transform.mLightSource->getLastAppliedFrame() != frameNum && mPointLightFadeEnd != 0.f)
                 {
-                    const float fadeDelta = mPointLightFadeEnd - mPointLightFadeStart;
-                    const float viewDelta = viewBound.center().length() - mPointLightFadeStart;
-                    float fade = 1 - std::clamp(viewDelta / fadeDelta, 0.f, 1.f);
+                    const float fade
+                        = distanceFade(viewBound.center().length(), mPointLightFadeStart, mPointLightFadeEnd);
                     if (fade == 0.f)
                         continue;
 
