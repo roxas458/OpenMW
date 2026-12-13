@@ -18,9 +18,14 @@ float unshadowedLightRatio(float distance)
     float shadowing = 1.0;
 #if SHADOWS
 #if @limitShadowMapDistance
-    float fade = clamp((distance - shadowFadeStart) / (maximumShadowMapDistance - shadowFadeStart), 0.0, 1.0);
-    if (fade == 1.0)
+    if (distance >= maximumShadowMapDistance)
         return shadowing;
+    float fade = 0.0;
+    if (distance > shadowFadeStart && maximumShadowMapDistance > shadowFadeStart)
+        fade = clamp((distance - shadowFadeStart) / (maximumShadowMapDistance - shadowFadeStart), 0.0, 1.0);
+#if @smoothShadowFade
+    fade = fade * fade * (3.0 - 2.0 * fade);
+#endif
 #endif
     bool doneShadows = false;
     @foreach shadow_texture_unit_index @shadow_texture_unit_list

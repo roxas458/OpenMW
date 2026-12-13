@@ -37,7 +37,17 @@ Shadows Settings
    :default: 0.9
 
    Fraction of maximum shadow distance at which shadows start fading.
-   No effect if distance limit disabled.
+   No effect if distance limit disabled. A value of 1 uses a hard distance cutoff.
+
+.. omw-setting::
+   :title: smooth shadow fade
+   :type: boolean
+   :range: true, false
+   :default: false
+
+   Use a smooth cubic transition instead of linear distance fading.
+   Has no effect when distance limiting is disabled or shadow fade start is 1.
+   This experimental setting does not change the shadow map sample count.
 
 .. omw-setting::
    :title: enable debug hud

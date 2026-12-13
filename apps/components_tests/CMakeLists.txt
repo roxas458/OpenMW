@@ -106,6 +106,7 @@ file(GLOB UNITTEST_SRC_FILES
     vfs/testfilesystemarchive.cpp
     vfs/testpathutil.cpp
 
+    sceneutil/distancefade.cpp
     sceneutil/osgacontroller.cpp
     sceneutil/userdata.cpp
     sceneutil/workqueue.cpp

@@ -1,5 +1,6 @@
 #include "shadow.hpp"
 
+#include <algorithm>
 #include <limits>
 
 #include <osgShadow/ShadowSettings>
@@ -66,7 +67,9 @@ namespace SceneUtil
         else
             mShadowSettings->setComputeNearFarModeOverride(osg::CullSettings::DO_NOT_COMPUTE_NEAR_FAR);
 
-        const short mapres = static_cast<short>(settings.mShadowMapResolution);
+        const int resolution = settings.mShadowMapResolution;
+        const short mapres = static_cast<short>(
+            std::clamp(resolution, 1, static_cast<int>(std::numeric_limits<short>::max())));
         mShadowSettings->setTextureSize(osg::Vec2s(mapres, mapres));
 
         mShadowTechnique->setSplitPointUniformLogarithmicRatio(settings.mSplitPointUniformLogarithmicRatio);
@@ -159,6 +162,7 @@ namespace SceneUtil
     {
         if (Stereo::getStereo())
             Stereo::Manager::instance().setShadowTechnique(nullptr);
+        sInstance = nullptr;
     }
 
     Shader::ShaderManager::DefineMap ShadowManager::getShadowDefines(const Settings::ShadowsCategory& settings) const
@@ -187,6 +191,7 @@ namespace SceneUtil
         definesWithShadows["shadowNormalOffset"] = std::to_string(settings.mNormalOffsetDistance);
 
         definesWithShadows["limitShadowMapDistance"] = settings.mMaximumShadowMapDistance > 0 ? "1" : "0";
+        definesWithShadows["smoothShadowFade"] = settings.mSmoothShadowFade ? "1" : "0";
 
         return definesWithShadows;
     }
@@ -208,14 +213,18 @@ namespace SceneUtil
         definesWithoutShadows["shadowNormalOffset"] = "0.0";
 
         definesWithoutShadows["limitShadowMapDistance"] = "0";
+        definesWithoutShadows["smoothShadowFade"] = "0";
 
         return definesWithoutShadows;
     }
 
     void ShadowManager::enableIndoorMode(const Settings::ShadowsCategory& settings)
     {
-        if (settings.mEnableIndoorShadows)
+        if (mEnableShadows && settings.mEnableIndoorShadows)
+        {
+            mShadowTechnique->enableShadows();
             mShadowSettings->setCastsShadowTraversalMask(mIndoorShadowCastingMask);
+        }
         else
             mShadowTechnique->disableShadows(true);
     }
