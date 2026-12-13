@@ -60,6 +60,14 @@ namespace Resource
             EXPECT_THAT(cache.getRefFromObjectCacheOrNone(42), Optional(nullptr));
         }
 
+        TEST(ResourceGenericObjectCacheTest, releaseGLObjectsShouldSkipNullValues)
+        {
+            ObjectCache cache;
+            cache.addEntryToObjectCache(42, nullptr);
+            cache.releaseGLObjects(nullptr);
+            EXPECT_THAT(cache.getRefFromObjectCacheOrNone(42), Optional(nullptr));
+        }
+
         TEST(ResourceGenericObjectCacheTest, updateShouldKeepSharedPtrValuesHeldElsewhere)
         {
             SharedCache cache;

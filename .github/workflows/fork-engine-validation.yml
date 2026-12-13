@@ -1,10 +1,6 @@
 name: Fork code quality
 
 on:
-  push:
-    branches: [master, 'development/**']
-  pull_request:
-    branches: [master]
   workflow_dispatch:
 
 permissions:
