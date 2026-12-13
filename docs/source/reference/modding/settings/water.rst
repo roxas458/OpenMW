@@ -77,6 +77,16 @@ Water Settings
    This setting has no effect if refraction is turned off.
 
 .. omw-setting::
+   :title: low detail waves
+   :type: boolean
+   :range: true, false
+   :default: false
+
+   Experimental lower-detail wave normals: reuse medium-scale samples instead of two additional normal-map reads.
+   Can reduce fine wave detail. Only affects shader water; the original six samples remain the default.
+   This option does not change reflection resolution, rain ripple detail, or shoreline ripple sampling.
+
+.. omw-setting::
    :title: reflection detail
    :type: int
    :range: 0, 1, 2, 3, 4, 5

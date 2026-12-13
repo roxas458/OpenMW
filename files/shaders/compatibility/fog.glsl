@@ -72,7 +72,10 @@ void computeFog(vec3 pos, float euclideanDist, float linearDist, float near, flo
         dist -= waterDepth;
 
 #if @exponentialFog
-    float fogValue = 1.0 - exp(-2.0 * max(0.0, dist - start / 2.0) / (end - start / 2.0));
+    float fogRange = end - start / 2.0;
+    float fogValue = step(start, dist);
+    if (fogRange > 0.0)
+        fogValue = clamp(1.0 - exp(-2.0 * max(0.0, dist - start / 2.0) / fogRange), 0.0, 1.0);
 #else
     // with no fade range switch directly from no fog to full fog at start.
     float fogValue = step(start, dist);
@@ -95,7 +98,9 @@ void computeFog(vec3 pos, float euclideanDist, float linearDist, float near, flo
 
 #if @skyBlending
     if (!cameraBelowWater && !isReflection) {
-        float fadeValue = clamp((far - dist) / (far - skyBlendingStart), 0.0, 1.0);
+        float fadeValue = 1.0 - step(far, dist);
+        if (far > skyBlendingStart)
+            fadeValue = clamp((far - dist) / (far - skyBlendingStart), 0.0, 1.0);
         fadeValue *= fadeValue;
         colorScale *= fadeValue;
 #ifndef ADDITIVE_BLENDING

@@ -49,7 +49,8 @@ const float WOBBLY_SHORE_FADE_DISTANCE = 6200.0;   // fade out wobbly shores to 
 
 vec2 normalCoords(vec2 uv, float scale, float speed, float time, float timer1, float timer2, vec3 previousNormal)
 {
-  return uv * (WAVE_SCALE * scale) + WIND_DIR * time * (WIND_SPEED * speed) -(previousNormal.xy/previousNormal.zz) * WAVE_CHOPPYNESS + vec2(time * timer1,time * timer2);
+  float normalZ = previousNormal.z < 0.0 ? min(previousNormal.z, -0.001) : max(previousNormal.z, 0.001);
+  return uv * (WAVE_SCALE * scale) + WIND_DIR * time * (WIND_SPEED * speed) -(previousNormal.xy/normalZ) * WAVE_CHOPPYNESS + vec2(time * timer1,time * timer2);
 }
 
 uniform sampler2D rippleMap;
@@ -92,12 +93,14 @@ bool hasOpaqueGeometry(vec2 coords)
     const float clearDepth = 1.0;
 #endif
     vec2 texel = vec2(1.0) / screenRes;
-    float backgroundDepth = 1.0;
     for (int y = -1; y <= 1; ++y)
         for (int x = -1; x <= 1; ++x)
-            backgroundDepth = min(backgroundDepth,
-                abs(sampleOpaqueDepthTex(coords + vec2(float(x), float(y)) * texel).r - clearDepth));
-    return backgroundDepth > 0.0;
+        {
+            vec2 sampleCoords = clamp(coords + vec2(float(x), float(y)) * texel, 0.0, 1.0);
+            if (sampleOpaqueDepthTex(sampleCoords).r == clearDepth)
+                return false;
+        }
+    return true;
 }
 
 void main(void)
@@ -114,8 +117,14 @@ void main(void)
     vec3 normal1 = 2.0 * texture2D(normalMap,normalCoords(UV, 0.1,  0.08, waterTimer,  0.02,   0.015, normal0)).rgb - 1.0;
     vec3 normal2 = 2.0 * texture2D(normalMap,normalCoords(UV, 0.25, 0.07, waterTimer, -0.04,  -0.03,  normal1)).rgb - 1.0;
     vec3 normal3 = 2.0 * texture2D(normalMap,normalCoords(UV, 0.5,  0.09, waterTimer,  0.03,   0.04,  normal2)).rgb - 1.0;
+#if @lowDetailWaves
+    // Reuse the medium-scale samples instead of two additional texture reads.
+    vec3 normal4 = normal2;
+    vec3 normal5 = normal3;
+#else
     vec3 normal4 = 2.0 * texture2D(normalMap,normalCoords(UV, 1.0,  0.4,  waterTimer, -0.02,   0.1,   normal3)).rgb - 1.0;
     vec3 normal5 = 2.0 * texture2D(normalMap,normalCoords(UV, 2.0,  0.7,  waterTimer,  0.1,   -0.06,  normal4)).rgb - 1.0;
+#endif
 
     vec4 rainRipple;
 
@@ -139,7 +148,8 @@ void main(void)
 
     vec3 normal = (normal0 * bigWaves.x + normal1 * bigWaves.y + normal2 * midWaves.x +
                    normal3 * midWaves.y + normal4 * smallWaves.x + normal5 * smallWaves.y + rippleAdd);
-    normal = normalize(vec3(-normal.x * bump, -normal.y * bump, normal.z));
+    normal = vec3(-normal.x * bump, -normal.y * bump, normal.z);
+    normal = dot(normal, normal) > 0.000001 ? normalize(normal) : vec3(0.0, 0.0, 1.0);
 
     vec3 sunWorldDir = normalize((gl_ModelViewMatrixInverse * sun.position).xyz);
     vec3 cameraPos = (gl_ModelViewMatrixInverse * vec4(0,0,0,1)).xyz;
@@ -168,15 +178,15 @@ void main(void)
     float realWaterDepth = depthSample - surfaceDepth;  // undistorted water depth in view direction, independent of frustum
 
 #if @waterRefraction
-    refractionCoordsOffset = reflectionCoordsOffset;
-    float depthSampleDistorted = linearizeDepth(sampleOpaqueDepthTex(screenCoords - refractionCoordsOffset).r, near, far);
-    // Don't sample refraction from above water
+    refractionCoordsOffset = reflectionCoordsOffset * clamp(realWaterDepth / BUMP_SUPPRESS_DEPTH, 0.0, 1.0);
+    // Test the final, depth-adjusted coordinates rather than the unscaled distortion.
+    vec2 distortedCoords = clamp(screenCoords - refractionCoordsOffset, 0.0, 1.0);
+    float depthSampleDistorted = linearizeDepth(sampleOpaqueDepthTex(distortedCoords).r, near, far);
     if (depthSampleDistorted <= surfaceDepth)
         refractionCoordsOffset = vec2(0.0);
-    refractionCoordsOffset *= clamp(realWaterDepth / BUMP_SUPPRESS_DEPTH, 0.0, 1.0);
 #endif
     // reflection
-    vec3 reflection = sampleReflectionMap(screenCoords + reflectionCoordsOffset).rgb * fogScale + fogOffset;
+    vec3 reflection = sampleReflectionMap(clamp(screenCoords + reflectionCoordsOffset, 0.0, 1.0)).rgb * fogScale + fogOffset;
 
     vec3 waterColor = WATER_COLOR * sunFade;
 
@@ -201,7 +211,7 @@ void main(void)
     vec3 refraction = waterColor;
     vec3 rawRefraction = refraction;
 
-    vec2 refractionCoords = screenCoords - refractionCoordsOffset;
+    vec2 refractionCoords = clamp(screenCoords - refractionCoordsOffset, 0.0, 1.0);
     refraction = sampleOpaqueColorTex(refractionCoords).rgb;
     rawRefraction = refraction;
 
@@ -247,7 +257,7 @@ void main(void)
     float viewFactor = mix(abs(viewDir.z), 1.0, 0.2);
     float verticalWaterDepth = realWaterDepth * viewFactor; // an estimate
     float shoreOffset = verticalWaterDepth - (normal2.r + mix(0.0, normalShoreRippleRain.r, rainIntensity) + 0.15)*8.0;
-    float fuzzFactor = min(1.0, 1000.0 / surfaceDepth) * viewFactor;
+    float fuzzFactor = min(1.0, 1000.0 / max(surfaceDepth, 0.001)) * viewFactor;
     shoreOffset *= fuzzFactor;
     shoreOffset = clamp(mix(shoreOffset, 1.0, clamp(linearDepth / WOBBLY_SHORE_FADE_DISTANCE, 0.0, 1.0)), 0.0, 1.0);
     gl_FragData[0].rgb = mix(rawRefraction, gl_FragData[0].rgb, shoreOffset);

@@ -598,6 +598,7 @@ namespace MWRender
         defineMap["rippleMapSize"] = std::to_string(RipplesSurface::sRTTSize) + ".0";
         defineMap["sunlightScattering"] = Settings::water().mSunlightScattering ? "1" : "0";
         defineMap["wobblyShores"] = Settings::water().mWobblyShores ? "1" : "0";
+        defineMap["lowDetailWaves"] = Settings::water().mLowDetailWaves ? "1" : "0";
 
         Stereo::shaderStereoDefines(defineMap);
 

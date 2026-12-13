@@ -35,7 +35,7 @@ void paintClouds(inout vec4 color)
     color.xyz = clamp(color.xyz * diffuseColor.xyz, 0.0, 1.0);
 
     // ease transition between clear color and atmosphere/clouds
-    color = mix(vec4(fog.color.xyz, color.a), color, passColor.a);
+    color = mix(vec4(fog.color.xyz, color.a), color, clamp(passColor.a, 0.0, 1.0));
 }
 
 void paintMoon(inout vec4 color)
