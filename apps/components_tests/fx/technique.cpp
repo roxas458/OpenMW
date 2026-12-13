@@ -185,6 +185,33 @@ namespace
         }
     };
 
+    TEST(FxSizeProxy, smallScaledTargetsShouldRemainNonzero)
+    {
+        Types::SizeProxy size;
+        size.mWidthRatio = 0.25f;
+        size.mHeightRatio = 0.25f;
+        EXPECT_EQ(size.get(1, 3), std::make_tuple(1, 1));
+        EXPECT_EQ(size.get(1920, 1080), std::make_tuple(480, 270));
+    }
+
+    TEST(FxSizeProxy, invalidDimensionsShouldRemainNonzero)
+    {
+        Types::SizeProxy size;
+        size.mWidth = -1;
+        size.mHeight = 0;
+        EXPECT_EQ(size.get(0, 0), std::make_tuple(1, 1));
+    }
+
+    TEST(FxSizeProxy, invalidRatiosShouldUseFixedDimensions)
+    {
+        Types::SizeProxy size;
+        size.mWidthRatio = -0.5f;
+        size.mHeightRatio = 0.f;
+        size.mWidth = 64;
+        size.mHeight = 32;
+        EXPECT_EQ(size.get(1920, 1080), std::make_tuple(64, 32));
+    }
+
     TEST_F(TechniqueTest, technique_properties)
     {
         std::unordered_set<std::string> targetExtensions = { "GL_EXT_gpu_shader4", "GL_ARB_uniform_buffer_object" };
