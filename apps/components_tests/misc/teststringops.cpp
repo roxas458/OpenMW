@@ -198,6 +198,32 @@ namespace
         EXPECT_EQ(Misc::StringUtils::format(f, view.substr(2)), "12");
     }
 
+    TEST(MiscStringsReplaceAll, empty_search_should_leave_string_unchanged)
+    {
+        std::string value = "abc";
+        EXPECT_EQ(&replaceAll(value, "", "x"), &value);
+        EXPECT_EQ(value, "abc");
+        EXPECT_EQ(replaceAll(value, "", ""), "abc");
+    }
+
+    TEST(MiscStringsReplaceAll, empty_search_should_leave_utf8_string_unchanged)
+    {
+        std::u8string value = u8"abc";
+        EXPECT_EQ(&replaceAll(value, u8"", u8"x"), &value);
+        EXPECT_EQ(value, u8"abc");
+        EXPECT_EQ(replaceAll(value, u8"", u8""), u8"abc");
+    }
+
+    TEST(MiscStringsReplaceAll, nonempty_search_should_replace_all_matches)
+    {
+        std::string value = "aba";
+        EXPECT_EQ(replaceAll(value, "a", "aa"), "aabaa");
+        EXPECT_EQ(replaceAll(value, "a", ""), "b");
+        std::u8string utf8 = u8"aba";
+        EXPECT_EQ(replaceAll(utf8, u8"a", u8"aa"), u8"aabaa");
+        EXPECT_EQ(replaceAll(utf8, u8"a", u8""), u8"b");
+    }
+
     TEST(MiscStringsCiFind, should_return_zero_for_2_empty_strings)
     {
         EXPECT_EQ(ciFind(std::string_view(), std::string_view()), 0);

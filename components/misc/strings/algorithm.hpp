@@ -117,12 +117,15 @@ namespace Misc::StringUtils
     /** @brief Replaces all occurrences of a string in another string.
      *
      * @param str The string to operate on.
-     * @param what The string to replace.
+     * @param what The string to replace. An empty search string leaves the input unchanged.
      * @param with The replacement string.
      * @return A reference to the string passed in @p str.
      */
     inline std::string& replaceAll(std::string& str, std::string_view what, std::string_view with)
     {
+        if (what.empty())
+            return str;
+
         std::size_t found;
         std::size_t offset = 0;
         while ((found = str.find(what, offset)) != std::string::npos)
@@ -134,6 +137,9 @@ namespace Misc::StringUtils
     }
     inline std::u8string& replaceAll(std::u8string& str, std::u8string_view what, std::u8string_view with)
     {
+        if (what.empty())
+            return str;
+
         std::size_t found;
         std::size_t offset = 0;
         while ((found = str.find(what, offset)) != std::u8string::npos)
