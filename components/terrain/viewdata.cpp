@@ -65,6 +65,19 @@ namespace Terrain
         mNodes.clear();
     }
 
+    void ViewData::finishTraversal()
+    {
+        // A shorter traversal may retain the entire old prefix, but removed neighbours
+        // still require the remaining chunks to recompute their edge LOD flags.
+        for (std::size_t i = mNumEntries; i < mEntries.size(); ++i)
+        {
+            if (mEntries[i].set(nullptr))
+                mChanged = true;
+        }
+        if (mChanged)
+            mNodes.clear();
+    }
+
     void ViewData::clear()
     {
         for (unsigned int i = 0; i < mEntries.size(); ++i)

@@ -278,7 +278,7 @@ namespace MWRender
 
         // Refactor this at some point - most shaders don't care about these defines
         const float groundcoverDistance = Settings::groundcover().mRenderingDistance;
-        globalDefines["groundcoverFadeStart"] = std::to_string(groundcoverDistance * 0.9f);
+        globalDefines["groundcoverFadeStart"] = std::to_string(groundcoverDistance * Settings::groundcover().mFadeStart);
         globalDefines["groundcoverFadeEnd"] = std::to_string(groundcoverDistance);
         globalDefines["groundcoverStompMode"] = std::to_string(Settings::groundcover().mStompMode);
         globalDefines["groundcoverStompIntensity"] = std::to_string(Settings::groundcover().mStompIntensity);

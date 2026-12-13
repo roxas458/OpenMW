@@ -36,6 +36,9 @@ namespace Terrain
 
         void reset() override;
 
+        /// Finalize the current traversal before computing edge LOD flags.
+        void finishTraversal();
+
         bool suitableToUse(const osg::Vec4i& activeGrid) const;
 
         void clear();
