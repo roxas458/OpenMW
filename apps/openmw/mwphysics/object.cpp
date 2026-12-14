@@ -116,18 +116,28 @@ namespace MWPhysics
 
         btCompoundShape* compound = static_cast<btCompoundShape*>(mShapeInstance->mCollisionShape.get());
         bool result = false;
-        for (const auto& [recordIndex, shapeIndex] : mShapeInstance->mAnimatedShapes)
+        auto& animatedShapes = mShapeInstance->mAnimatedShapes;
+        for (auto it = animatedShapes.begin(); it != animatedShapes.end();)
         {
+            const auto [recordIndex, shapeIndex] = *it;
+            if (shapeIndex < 0 || shapeIndex >= compound->getNumChildShapes())
+            {
+                Log(Debug::Warning) << "Warning: invalid animated collision shape index " << shapeIndex;
+                it = animatedShapes.erase(it);
+                continue;
+            }
+
             std::optional<osg::Matrixf> nodeTransform = getNodeTransform(mPtr, recordIndex);
             if (!nodeTransform)
             {
                 Log(Debug::Warning) << "Warning: animateCollisionShapes can't find node " << recordIndex << " for "
                                     << mPtr.getCellRef().getRefId();
 
-                // Remove nonexistent nodes from animated shapes map and early out
-                mShapeInstance->mAnimatedShapes.erase(recordIndex);
-                return false;
+                // Keep processing valid children and preserve changes already made.
+                it = animatedShapes.erase(it);
+                continue;
             }
+            ++it;
 
             osg::Matrixf matrix = *nodeTransform;
             btVector3 scale = Misc::Convert::toBullet(matrix.getScale());
@@ -142,18 +152,19 @@ namespace MWPhysics
             btCollisionShape* childShape = compound->getChildShape(shapeIndex);
             btVector3 newScale = compound->getLocalScaling() * scale;
 
-            if (childShape->getLocalScaling() != newScale)
-            {
+            const bool scaleChanged = childShape->getLocalScaling() != newScale;
+            if (scaleChanged)
                 childShape->setLocalScaling(newScale);
-                result = true;
-            }
 
-            if (!(transform == compound->getChildTransform(shapeIndex)))
+            if (scaleChanged || !(transform == compound->getChildTransform(shapeIndex)))
             {
-                compound->updateChildTransform(shapeIndex, transform);
+                // Refresh the child tree even for scale-only changes; defer the compound bounds scan.
+                compound->updateChildTransform(shapeIndex, transform, false);
                 result = true;
             }
         }
+        if (result)
+            compound->recalculateLocalAabb();
         return result;
     }
 

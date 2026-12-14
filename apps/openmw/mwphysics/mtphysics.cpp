@@ -700,6 +700,13 @@ namespace MWPhysics
             mLOSCache.push_back({ .mActors = { first, second }, .mRawActors = actors, .mResult = visible });
             return visible;
         }
+        // A newly allocated actor may reuse an address from an expired weak reference.
+        if (result->mStale || result->mActors[0].lock() != first || result->mActors[1].lock() != second)
+        {
+            result->mActors = { first, second };
+            result->mResult = hasLineOfSight(first.get(), second.get());
+            result->mStale = false;
+        }
         result->mAge = 0;
         return result->mResult;
     }

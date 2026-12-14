@@ -494,8 +494,9 @@ namespace MWRender
         textures[Tex_Distortion]->setSourceFormat(GL_RGB);
         textures[Tex_Distortion]->setInternalFormat(GL_RGB);
 
-        Stereo::setMultiviewCompatibleTextureSize(textures[Tex_Distortion], static_cast<int>(width * DistortionRatio),
-            static_cast<int>(height * DistortionRatio));
+        Stereo::setMultiviewCompatibleTextureSize(textures[Tex_Distortion],
+            std::max(1, static_cast<int>(width * DistortionRatio)),
+            std::max(1, static_cast<int>(height * DistortionRatio)));
         textures[Tex_Distortion]->dirtyTextureObject();
 
         auto setupDepth = [](osg::Texture* tex) {
@@ -887,15 +888,15 @@ namespace MWRender
     int PostProcessor::renderWidth() const
     {
         if (Stereo::getStereo())
-            return Stereo::Manager::instance().eyeResolution().x();
-        return mWidth;
+            return std::max(1, Stereo::Manager::instance().eyeResolution().x());
+        return std::max(1, mWidth);
     }
 
     int PostProcessor::renderHeight() const
     {
         if (Stereo::getStereo())
-            return Stereo::Manager::instance().eyeResolution().y();
-        return mHeight;
+            return std::max(1, Stereo::Manager::instance().eyeResolution().y());
+        return std::max(1, mHeight);
     }
 
     void PostProcessor::triggerShaderReload()

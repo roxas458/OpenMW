@@ -47,6 +47,15 @@ uniform_float uStrength {
     description = "#{OMWShaders:StrengthLevelDescription}";
 }
 
+uniform_float uMaxBlurRadius {
+    default = 0.0;
+    min = 0.0;
+    max = 128.0;
+    step = 1.0;
+    display_name = "Blur sample radius limit";
+    description = "0 preserves the original blur; lower positive limits reduce samples while retaining the blur extent.";
+}
+
 shared {
     float scramblify(float x)
     {
@@ -87,7 +96,7 @@ shared {
     }
     vec3 powv(vec3 a, float x)
     {
-        return pow(a, vec3(x));
+        return pow(max(a, vec3(0.0)), vec3(max(x, 0.0001)));
     }
 }
 
@@ -149,13 +158,20 @@ fragment horizontal(target=RT_Horizontal, rt1=RT_NoMipmap) {
         // gaussian blur, horizontal step
         float radius = calculate_radius(omw_TexCoord);
         int radius_i = int(ceil(radius));
+        float sampleStep = 1.0;
+        if (uMaxBlurRadius > 0.0 && float(radius_i) > uMaxBlurRadius)
+        {
+            int originalRadius = radius_i;
+            radius_i = max(1, int(uMaxBlurRadius));
+            sampleStep = float(originalRadius) / float(radius_i);
+        }
         vec3 sum = vec3(0.0);
         float normalize = 0.0;
         for(int x = -radius_i; x <= radius_i; x += 1)
         {
-            float strength = gauss(float(x)/radius*2.0);
+            float strength = gauss(float(x) * sampleStep / radius * 2.0);
             normalize += strength;
-            vec2 coord = omw_TexCoord + vec2(float(x), 0.0) / omw.resolution.xy;
+            vec2 coord = omw_TexCoord + vec2(float(x) * sampleStep, 0.0) / max(omw.resolution.xy, vec2(1.0));
             vec3 sample = omw_Texture2D(RT_NoMipmap, coord).rgb;
             sum += strength * sample;
         }
@@ -173,13 +189,20 @@ fragment vertical(target=RT_Vertical, rt1=RT_Horizontal) {
         // gaussian blur, vertical step
         float radius = calculate_radius(omw_TexCoord);
         int radius_i = int(ceil(radius));
+        float sampleStep = 1.0;
+        if (uMaxBlurRadius > 0.0 && float(radius_i) > uMaxBlurRadius)
+        {
+            int originalRadius = radius_i;
+            radius_i = max(1, int(uMaxBlurRadius));
+            sampleStep = float(originalRadius) / float(radius_i);
+        }
         vec3 sum = vec3(0.0);
         float normalize = 0.0;
         for(int y = -radius_i; y <= radius_i; y += 1)
         {
-            float strength = gauss(float(y)/radius*2.0);
+            float strength = gauss(float(y) * sampleStep / radius * 2.0);
             normalize += strength;
-            vec2 coord = omw_TexCoord + vec2(0.0, float(y)) / omw.resolution.xy;
+            vec2 coord = omw_TexCoord + vec2(0.0, float(y) * sampleStep) / max(omw.resolution.xy, vec2(1.0));
             vec3 sample = omw_Texture2D(RT_Horizontal, coord).rgb;
             sum += strength * sample;
         }
@@ -196,7 +219,7 @@ fragment final(rt1=RT_Vertical) {
     {
         vec3 color = omw_Texture2D(RT_Vertical, omw_TexCoord).rgb;
         // add dithering (in gamma-compressed light, because monitors are sRGB)
-        color = powv(color, 1.0/uGamma);
+        color = powv(color, 1.0/max(uGamma, 0.1));
         color += (scramblev2(omw_TexCoord).rgb/255.0 - vec3(0.5/255.0))*2.0;
         color = max(vec3(0.0), color);
         // also do clamping in gamma-compressed light
@@ -210,7 +233,7 @@ fragment final(rt1=RT_Vertical) {
         // add bloom to base color in linear light
         vec3 base_color = powv(omw_GetLastShader(omw_TexCoord).rgb, uGamma);
         vec3 add_color = base_color + color * uStrength * 0.5;
-        omw_FragColor = vec4(powv(add_color, 1.0/uGamma), 1.0);
+        omw_FragColor = vec4(powv(add_color, 1.0/max(uGamma, 0.1)), 1.0);
     }
 }
 

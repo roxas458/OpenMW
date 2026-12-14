@@ -7,6 +7,7 @@ uniform sampler2D luminanceSceneTex;
 uniform sampler2D prevLuminanceSceneTex;
 
 uniform float osg_DeltaFrameTime;
+uniform bool resetExposure;
 
 void main()
 {
@@ -14,5 +15,7 @@ void main()
     float currLum = texture2D(luminanceSceneTex, vec2(0.5, 0.5)).r;
 
     float avgLum = exp2((currLum * logLumRange) + minLog);
-    gl_FragColor.r = prevLum + (avgLum - prevLum) * (1.0 - exp(-osg_DeltaFrameTime * hdrExposureTime));
+    float deltaTime = max(osg_DeltaFrameTime, 0.0);
+    float blend = 1.0 - exp(-deltaTime * hdrExposureTime);
+    gl_FragColor.r = resetExposure ? avgLum : mix(max(prevLum, epsilon), avgLum, blend);
 }

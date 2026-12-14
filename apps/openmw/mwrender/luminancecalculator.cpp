@@ -1,5 +1,7 @@
 #include "luminancecalculator.hpp"
 
+#include <osg/Viewport>
+
 #include <components/misc/mathutil.hpp>
 #include <components/settings/values.hpp>
 #include <components/shader/shadermanager.hpp>
@@ -64,6 +66,7 @@ namespace MWRender
             buffer.resolveSS->setTextureAttribute(0, buffer.luminanceProxyTex);
             buffer.resolveSS->addUniform(new osg::Uniform("luminanceSceneTex", 0));
             buffer.resolveSS->addUniform(new osg::Uniform("prevLuminanceSceneTex", 1));
+            buffer.resolveSS->addUniform(new osg::Uniform("resetExposure", true));
         }
 
         mBuffers[0].resolveSS->setTextureAttribute(1, mBuffers[1].luminanceTex);
@@ -103,12 +106,14 @@ namespace MWRender
         if (dirty)
             compile();
 
+        auto* previousViewport = state.getCurrentViewport();
         auto& buffer = mBuffers[frameId];
         buffer.sceneLumFbo->apply(state, osg::FrameBufferObject::DRAW_FRAMEBUFFER);
         buffer.sceneLumSS->setTextureAttribute(0, canvas.getSceneTexture(frameId));
         buffer.sceneLumSS->getUniform("scaling")->set(mScale);
 
         state.apply(buffer.sceneLumSS);
+        glViewport(0, 0, mWidth, mHeight);
         canvas.drawGeometry(renderInfo);
 
         state.applyTextureAttribute(0, buffer.mipmappedSceneLuminanceTex);
@@ -118,19 +123,22 @@ namespace MWRender
         buffer.luminanceProxyFbo->apply(state, osg::FrameBufferObject::DRAW_FRAMEBUFFER);
         ext->glBlitFramebuffer(0, 0, 1, 1, 0, 0, 1, 1, GL_COLOR_BUFFER_BIT, GL_NEAREST);
 
+        buffer.resolveFbo->apply(state, osg::FrameBufferObject::DRAW_FRAMEBUFFER);
+        buffer.resolveSS->getUniform("resetExposure")->set(mIsBlank);
+        state.apply(buffer.resolveSS);
+        glViewport(0, 0, 1, 1);
+        canvas.drawGeometry(renderInfo);
+
         if (mIsBlank)
         {
-            // Use current frame data for previous frame to warm up calculations and prevent popin
+            // Seed both history buffers with resolved linear luminance, not encoded log luminance.
+            buffer.resolveFbo->apply(state, osg::FrameBufferObject::READ_FRAMEBUFFER);
             mBuffers[(frameId + 1) % 2].resolveFbo->apply(state, osg::FrameBufferObject::DRAW_FRAMEBUFFER);
             ext->glBlitFramebuffer(0, 0, 1, 1, 0, 0, 1, 1, GL_COLOR_BUFFER_BIT, GL_NEAREST);
-
-            buffer.luminanceProxyFbo->apply(state, osg::FrameBufferObject::DRAW_FRAMEBUFFER);
             mIsBlank = false;
         }
-
-        buffer.resolveFbo->apply(state, osg::FrameBufferObject::DRAW_FRAMEBUFFER);
-        state.apply(buffer.resolveSS);
-        canvas.drawGeometry(renderInfo);
+        if (previousViewport)
+            previousViewport->apply(state);
 
         ext->glBindFramebuffer(
             GL_FRAMEBUFFER_EXT, state.getGraphicsContext() ? state.getGraphicsContext()->getDefaultFboId() : 0);
@@ -145,6 +153,8 @@ namespace MWRender
     {
         constexpr int minSize = 64;
 
+        w = std::max(1, w);
+        h = std::max(1, h);
         mWidth = std::max(minSize, Misc::nextPowerOfTwo(w) / 2);
         mHeight = std::max(minSize, Misc::nextPowerOfTwo(h) / 2);
 

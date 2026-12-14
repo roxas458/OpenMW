@@ -29,7 +29,12 @@ namespace MWRender
 
         bool isEnabled() const { return mEnabled; }
 
-        void enable() { mEnabled = true; }
+        void enable()
+        {
+            if (!mEnabled)
+                mIsBlank = true;
+            mEnabled = true;
+        }
         void disable() { mEnabled = false; }
 
         void dirty(int w, int h);
