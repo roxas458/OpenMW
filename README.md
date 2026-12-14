@@ -5,7 +5,7 @@ OpenMW
 >
 > This repository develops independent fixes and rendering/performance experiments based on OpenMW 0.53.0. It is not an official OpenMW release. The fork changes have not yet passed a complete build or in-game validation; use official OpenMW for stable gameplay.
 >
-> **Branches:** `master` contains the current experimental fork, `develop` contains the upcoming 0.7.0 post-processing experiments, and `upstream` preserves the original imported source snapshot. Earlier milestone branches are retained for review. Native builds and code-quality checks on the fork branches are manual.
+> **Branches:** `master` contains the current experimental fork, `develop` contains the upcoming 0.8.0 physics and animation experiments, including 0.7.0 post-processing, and `upstream` preserves the original imported source snapshot. Earlier milestone branches are retained for review. Native builds and code-quality checks on the fork branches are manual.
 >
 > Official project: [OpenMW](https://openmw.org/) · [Upstream source and issue tracker](https://gitlab.com/OpenMW/openmw). Original authorship and GPLv3 licensing are retained.
 

@@ -177,12 +177,16 @@ namespace MWPhysics
         }
 
         // Now that we have the effective movement vector, apply wind forces to it
-        if (worldData.mIsInStorm && velocity.length() > 0)
+        if (worldData.mIsInStorm)
         {
-            const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
-            const float fStromWalkMult = store.get<ESM::GameSetting>().find("fStromWalkMult")->mValue.getFloat();
-            const float angleCos = worldData.mStormDirection * velocity / velocity.length();
-            velocity *= 1.f + fStromWalkMult * angleCos;
+            const float speed = velocity.length();
+            if (speed > 0.f)
+            {
+                const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
+                const float fStromWalkMult = store.get<ESM::GameSetting>().find("fStromWalkMult")->mValue.getFloat();
+                const float angleCos = worldData.mStormDirection * velocity / speed;
+                velocity *= 1.f + fStromWalkMult * angleCos;
+            }
         }
 
         Stepper stepper(collisionWorld, actor.mCollisionObject);
@@ -282,8 +286,14 @@ namespace MWPhysics
                 // because of the collision margin)
                 if (seenGround && !isWalkableSlope(planeNormal) && planeNormal.z() != 0)
                 {
-                    planeNormal.z() = 0;
-                    planeNormal.normalize();
+                    auto horizontalNormal = planeNormal;
+                    horizontalNormal.z() = 0;
+                    // A purely vertical normal cannot be projected to a horizontal unit vector.
+                    if (horizontalNormal.length2() > 0.f)
+                    {
+                        horizontalNormal.normalize();
+                        planeNormal = horizontalNormal;
+                    }
                 }
 
                 // Move up to what we ran into (with a bit of a collision margin)

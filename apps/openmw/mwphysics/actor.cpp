@@ -185,7 +185,9 @@ namespace MWPhysics
 
     void Actor::updateCollisionObjectPositionUnsafe()
     {
-        mShape->setLocalScaling(Misc::Convert::toBullet(mScale));
+        const auto scale = Misc::Convert::toBullet(mScale);
+        if (mShape->getLocalScaling() != scale)
+            mShape->setLocalScaling(scale);
         osg::Vec3f newPosition = getScaledMeshTranslation() + mPosition;
 
         auto& trans = mCollisionObject->getWorldTransform();

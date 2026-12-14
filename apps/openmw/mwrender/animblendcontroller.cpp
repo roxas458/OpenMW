@@ -2,6 +2,7 @@
 #include "rotatecontroller.hpp"
 
 #include <components/debug/debuglog.hpp>
+#include <components/sceneutil/blendprogress.hpp>
 
 #include <osgAnimation/Bone>
 
@@ -201,10 +202,7 @@ namespace MWRender
 
     void AnimBlendController::calculateInterpFactor(float time)
     {
-        if (mBlendDuration != 0)
-            mTimeFactor = std::min((time - mBlendStartTime) / mBlendDuration, 1.0f);
-        else
-            mTimeFactor = 1;
+        mTimeFactor = SceneUtil::blendProgress(time, mBlendStartTime, mBlendDuration);
 
         mInterpActive = mTimeFactor < 1.0;
 
@@ -236,15 +234,15 @@ namespace MWRender
         if (!mInterpActive)
             return;
 
-        // Shouldn't happen, but potentially an edge case where a new bone was added
-        // between gatherRecursiveBoneTransforms and this update
-        // currently OpenMW will never do this
-        assert(mBlendBoneTransforms.find(bone) != mBlendBoneTransforms.end());
+        // A newly attached bone has no previous sample. Keep its current animation pose.
+        const auto previous = mBlendBoneTransforms.find(bone);
+        if (previous == mBlendBoneTransforms.end())
+            return;
 
         // Every frame the osgAnimation controller updates this
         // so it is ok that we update it directly below
         const osg::Matrixf& currentSampledMatrix = bone->getMatrix();
-        const osg::Matrixf& lastSampledMatrix = mBlendBoneTransforms.at(bone);
+        const osg::Matrixf& lastSampledMatrix = previous->second;
 
         const osg::Vec3f scale = currentSampledMatrix.getScale();
         const osg::Quat rotation = currentSampledMatrix.getRotate();
@@ -323,7 +321,9 @@ namespace MWRender
             // Subtract any rotate controller's offset from start transform (if it appears after this callback)
             // this is required otherwise the blend start will be with an offset, then offset could be applied again
             // fixes an issue with camera jumping during first person sneak jumping camera
-            osg::Callback* updateCb = node->getUpdateCallback()->getNestedCallback();
+            osg::Callback* updateCb = node->getUpdateCallback();
+            if (updateCb)
+                updateCb = updateCb->getNestedCallback();
             while (updateCb)
             {
                 MWRender::RotateController* rotateController = dynamic_cast<MWRender::RotateController*>(updateCb);
